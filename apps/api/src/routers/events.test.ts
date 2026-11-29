@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 import { createDb } from "../db/client";
 import { messages } from "../messages";
 import { createCaller } from "./index";
+import { pinToday } from "../testClock";
+
+pinToday();
 
 const setup = () => createCaller({ db: createDb(":memory:") });
 
@@ -156,5 +159,39 @@ describe("schedule.view with events", () => {
     expect(onlySam.days[0]?.events.map((event) => event.title)).toEqual(["Dentist"]);
     const everyone = await api.schedule.view({ today: "2026-11-05", days: 1 });
     expect(everyone.days[0]?.events).toHaveLength(3);
+  });
+});
+
+describe("an event cannot be made for a day that has passed", () => {
+  const onNov5 = (db = createDb(":memory:")) => createCaller({ db, now: () => new Date(2026, 10, 5, 9, 0) });
+
+  it("refuses yesterday, and says what to do", async () => {
+    await expect(onNov5().events.add({ title: "Dentist", date: "2026-11-04" })).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+      message: messages.pastDate,
+    });
+  });
+
+  it("allows today and later", async () => {
+    const api = onNov5();
+    await expect(api.events.add({ title: "Today", date: "2026-11-05" })).resolves.toBeTruthy();
+    await expect(api.events.add({ title: "Later", date: "2027-01-01" })).resolves.toBeTruthy();
+  });
+
+  it("lets an event that has passed be renamed while it keeps its day, but not moved to another past day", async () => {
+    const db = createDb(":memory:");
+    const event = await createCaller({ db, now: () => new Date(2026, 10, 1, 9, 0) }).events.add({
+      title: "Dentist",
+      date: "2026-11-02",
+    });
+    const api = onNov5(db);
+    await expect(
+      api.events.update({ id: event.id, title: "Dentist (Sam)", date: "2026-11-02" }),
+    ).resolves.toMatchObject({
+      title: "Dentist (Sam)",
+    });
+    await expect(api.events.update({ id: event.id, title: "Dentist", date: "2026-11-03" })).rejects.toMatchObject({
+      message: messages.pastDate,
+    });
   });
 });

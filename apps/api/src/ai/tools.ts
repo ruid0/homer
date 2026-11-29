@@ -2,6 +2,7 @@ import { TRPCError } from "@trpc/server";
 import { and, isNull } from "drizzle-orm";
 import { ZodError } from "zod";
 import { issueMessages } from "../issues";
+import { noonOf } from "../time";
 import {
   MAX_SCHEDULE_DAYS,
   daysBetween,
@@ -231,7 +232,8 @@ export const knownNames = async (db: Db): Promise<string[]> => {
 };
 
 export const runTool = async (db: Db, today: string, call: ToolCall): Promise<ToolRun> => {
-  const context = { db, api: createCaller({ db }), today };
+  // The api reads the day from the same `today` the tool was given, so what the model called "today" and what the api refuses as past agree.
+  const context = { db, api: createCaller({ db, now: () => noonOf(today) }), today };
   if (readOnly.has(call.name)) return { result: await execute(context, call), actionId: null };
   const { result, actionId } = await journalled(db, call.name, call.args, () => execute(context, call));
   return { result, actionId };

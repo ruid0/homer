@@ -20,6 +20,8 @@ const apiServer = (name: keyof typeof copies) => ({
     PORT: String(copies[name].api),
     DATABASE_PATH: ":memory:",
     TZ: "UTC",
+    // Lets the tests' own seeding make a task for a day that has passed; the app refuses that from anyone else.
+    HOMER_E2E_SEED: "1",
     BACKUP_DIR: `./.tmp/e2e-${name}`,
     // Pinned so nothing from the developer's shell leaks in.
     NTFY_TOKEN: "",

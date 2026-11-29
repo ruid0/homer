@@ -68,6 +68,14 @@ describe("addMonths", () => {
 });
 
 describe("nextDueDate", () => {
+  it("is always after today, so completing a task never makes one for a day that has passed", () => {
+    fc.assert(
+      fc.property(date, repeat, date, (due, every, today) => {
+        expect(nextDueDate(due, every, today) > today).toBe(true);
+      }),
+    );
+  });
+
   it("brings a weekly task due Monday and completed Wednesday back the following Monday", () => {
     expect(nextDueDate("2026-11-02", "weekly", "2026-11-04")).toBe("2026-11-09");
   });

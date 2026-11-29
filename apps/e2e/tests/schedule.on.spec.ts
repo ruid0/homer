@@ -198,3 +198,51 @@ test.describe("a repeating task in the week view", () => {
     await expect(page.getByRole("alert").filter({ hasText: "load the schedule" })).toBeVisible({ timeout: 15_000 });
   });
 });
+
+test.describe("a day that has passed", () => {
+  test("a new task for yesterday is refused in the dialog, and nothing is added", async ({ page }) => {
+    const title = unique("Yesterday task");
+    const dialog = await openAdd(page);
+    await dialog.getByLabel("What needs doing").fill(title);
+    await dialog.getByLabel(/^Due date/).fill(daysAgo(1));
+    await dialog.getByRole("button", { name: "Save" }).click();
+    await expect(dialog.getByRole("alert")).toHaveText("That date has passed. Pick today or a later date.");
+    await dialog.getByLabel(/^Due date/).fill(todayUtc());
+    await dialog.getByRole("button", { name: "Save" }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(row(page, title)).toHaveCount(1);
+  });
+
+  test("a new event for yesterday is refused in the dialog", async ({ page }) => {
+    await page.goto("/schedule");
+    await page.getByRole("button", { name: "Add event" }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel("What's happening").fill(unique("Yesterday event"));
+    await dialog.getByLabel("Date").fill(daysAgo(1));
+    await dialog.getByRole("button", { name: "Save" }).click();
+    await expect(dialog.getByRole("alert")).toHaveText("That date has passed. Pick today or a later date.");
+  });
+
+  test("an overdue task can still be renamed, with its overdue day kept", async ({ page, request }) => {
+    const title = unique("Overdue task");
+    await seedTask(request, { title, dueDate: daysAgo(6) });
+    await page.goto("/schedule");
+    await page.getByRole("button", { name: `Edit ${title}` }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel("What needs doing").fill(`${title} renamed`);
+    await dialog.getByRole("button", { name: "Save" }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(row(page, `${title} renamed`)).toContainText("6 days overdue");
+  });
+
+  test("moving an overdue task to another day that has passed is refused", async ({ page, request }) => {
+    const title = unique("Overdue move");
+    await seedTask(request, { title, dueDate: daysAgo(6) });
+    await page.goto("/schedule");
+    await page.getByRole("button", { name: `Edit ${title}` }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel(/^Due date/).fill(daysAgo(3));
+    await dialog.getByRole("button", { name: "Save" }).click();
+    await expect(dialog.getByRole("alert")).toHaveText("That date has passed. Pick today or a later date.");
+  });
+});

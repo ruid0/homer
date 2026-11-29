@@ -5,6 +5,9 @@ import { eq } from "drizzle-orm";
 import { assistantActions, groceryEntries, restocks } from "../db/schema";
 import { createCaller } from "../routers/index";
 import { diffSnapshots, journalled, snapshot, undoAction } from "./journal";
+import { pinToday } from "../testClock";
+
+pinToday();
 
 const setup = () => {
   const db = createDb(":memory:");

@@ -6,6 +6,7 @@ export const messages = {
   personNameTaken: (name: string) => `${name} is already in the household. Use another name.`,
   personNotFound: "That person doesn't exist. Refresh the list.",
   eventRemoved: "That event is already removed. Refresh the list.",
+  pastDate: "That date has passed. Pick today or a later date.",
   taskClosed: "That task is already done or removed. Refresh the list.",
   notificationsOff: "Notifications are turned off for this household. Set NTFY_HOUSEHOLD_TOPIC to turn them on.",
   remindersOff: "Turn on reminders for this person first.",

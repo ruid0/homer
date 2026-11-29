@@ -1,6 +1,7 @@
 import { addSaidTime, parseToolCall, resolveToolDates } from "@homer/shared";
 import { createDb } from "../../db/client";
 import { createCaller } from "../../routers/index";
+import { noonOf } from "../../time";
 import { runAssistant } from "../loop";
 import type { ChatClient } from "../ollama";
 import type { ObservedCall } from "./checks";
@@ -24,7 +25,7 @@ const asArgs = (name: string, args: unknown, text: string): Record<string, unkno
 // Runs one case on a fresh database and says whether the model did what was expected.
 export const evaluateCase = async (golden: GoldenCase, chat: ChatClient): Promise<CaseResult> => {
   const db = createDb(":memory:");
-  const api = createCaller({ db });
+  const api = createCaller({ db, now: () => noonOf(EVAL_TODAY) });
   await golden.seed?.(api);
   const calls: ObservedCall[] = [];
   const recording: ChatClient = {

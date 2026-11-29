@@ -61,3 +61,27 @@ describe("api over http", () => {
     expect(body.error.message).toContain("name");
   });
 });
+
+describe("days that have passed over http", () => {
+  const ask = (app: ReturnType<typeof createApp>, headers: Record<string, string> = {}) =>
+    app.request(
+      new Request("http://localhost/trpc/tasks.add", {
+        method: "POST",
+        headers: { "content-type": "application/json", ...headers },
+        body: JSON.stringify({ title: "Old", dueDate: "2020-01-01" }),
+      }),
+    );
+  const seed = { "x-homer-seed": "1" };
+
+  it("refuses a task for a day that has passed, and ignores the seed header when the app is not seeding", async () => {
+    const app = createApp(createDb(":memory:"));
+    expect((await ask(app)).status).toBe(400);
+    expect((await ask(app, seed)).status).toBe(400);
+  });
+
+  it("when seeding, still refuses without the header, and accepts with it", async () => {
+    const app = createApp(createDb(":memory:"), undefined, null, true);
+    expect((await ask(app)).status).toBe(400);
+    expect((await ask(app, seed)).status).toBe(200);
+  });
+});

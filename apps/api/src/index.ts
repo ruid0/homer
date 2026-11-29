@@ -40,7 +40,12 @@ const chat = createOllamaClient({
   timeoutMs: Number(process.env.LOCAL_LLM_TIMEOUT_MS) || 300_000,
 });
 
-serve({ fetch: createApp(db, { chat, now: () => new Date() }, household?.server ?? null).fetch, port }, () => {
+const seeding = process.env.HOMER_E2E_SEED === "1";
+// Only a scratch copy with no file behind it may be told to accept days that have passed.
+if (seeding && databasePath !== ":memory:")
+  throw new Error("HOMER_E2E_SEED is for scratch copies with DATABASE_PATH=:memory:");
+
+serve({ fetch: createApp(db, { chat, now: () => new Date() }, household?.server ?? null, seeding).fetch, port }, () => {
   console.log(`api listening on :${port}, database ${databasePath}`);
 });
 

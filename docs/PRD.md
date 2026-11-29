@@ -61,6 +61,7 @@ The household tracks consumables they care about running out of.
 **Acceptance criteria**
 - A weekly task due Monday and completed on Wednesday comes back due the following Monday.
 - Overdue tasks stay at the top of Today until done or rescheduled.
+- A task or an event cannot be made for a day that has passed (2026-11-28): the form, the assistant and MCP all get "That date has passed. Pick today or a later date." from the api (`tasks.add`, `tasks.update`, `events.add`, `events.update`), using the server's day. An edit that keeps the day a task or event already has is allowed, so an overdue task can still be renamed or reassigned; moving it to another past day is refused. The browser tests seed overdue rows through a header the scratch api accepts only when `HOMER_E2E_SEED=1`.
 - Today can be filtered to one person's tasks.
 
 ### 4.3 Dashboard
