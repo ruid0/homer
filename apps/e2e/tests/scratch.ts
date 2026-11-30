@@ -1,12 +1,20 @@
 import { randomUUID } from "node:crypto";
 import type { APIRequestContext } from "@playwright/test";
 
-export const call = async <T>(request: APIRequestContext, procedure: string, data: unknown): Promise<T> => {
-  const response = await request.post(`/trpc/${procedure}`, { data });
+export const call = async <T>(
+  request: APIRequestContext,
+  procedure: string,
+  data: unknown,
+  headers: Record<string, string> = {},
+): Promise<T> => {
+  const response = await request.post(`/trpc/${procedure}`, { data, headers });
   const body = (await response.json()) as { result?: { data: T } };
   if (!body.result) throw new Error(`${procedure} failed: ${JSON.stringify(body)}`);
   return body.result.data;
 };
+
+// Tells the scratch api to let a seed be dated in the past (the app itself refuses that).
+const SEED = { "x-homer-seed": "1" };
 
 // A person with one routine row ("Row A", twice a day) on the scratch copy. Each test gets its own, so tests do not
 // share state.
@@ -85,15 +93,15 @@ export const seedTask = (
   request: APIRequestContext,
   task: { title: string; dueDate: string | null; dueTime?: string | null; repeat?: "daily" | "weekly" | "monthly" },
 ) =>
-  call<{ id: number }>(request, "tasks.add", {
-    title: task.title,
-    dueDate: task.dueDate,
-    dueTime: task.dueTime ?? null,
-    repeat: task.repeat ?? null,
-  });
+  call<{ id: number }>(
+    request,
+    "tasks.add",
+    { title: task.title, dueDate: task.dueDate, dueTime: task.dueTime ?? null, repeat: task.repeat ?? null },
+    SEED,
+  );
 
 export const seedEvent = (request: APIRequestContext, event: { title: string; date: string; time?: string | null }) =>
-  call<{ id: number }>(request, "events.add", { title: event.title, date: event.date, time: event.time ?? null });
+  call<{ id: number }>(request, "events.add", { title: event.title, date: event.date, time: event.time ?? null }, SEED);
 
 // An item that runs out in two days (one unit, two days per unit), with a unique name.
 export const seedItem = (request: APIRequestContext, name: string) =>

@@ -4,6 +4,9 @@ import type { Notification } from "../notify/ntfy";
 import { createCaller } from "../routers";
 import { endOfDayDue, sendEndOfDay, startEndOfDay } from "./endOfDay";
 import { readState } from "./state";
+import { pinToday } from "../testClock";
+
+pinToday();
 
 const at = (hour: number, minute = 0, day = 5) => new Date(2026, 10, day, hour, minute);
 

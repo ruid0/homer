@@ -39,6 +39,8 @@ Reads change nothing. Every write needs `said` and returns an `actionId` when it
 | `mark_bought` | Mark a list entry bought | `name`, `quantity?`, `said` |
 | `add_task` | Add a task | `title`, `dueDate?`, `dueTime?`, `repeat?`, `person?`, `said` |
 | `add_event` | Add an event | `title`, `date`, `time?`, `person?`, `said` |
+
+A day that has passed is refused for `add_task`, `add_event`, `update_task` and `update_event` (`status: "error"`, "That date has passed. Pick today or a later date."), except that an update may keep the day the row already has.
 | `complete_task` | Finish a task | `title`, `said` |
 | `complete_maintenance` | A maintenance job is done today, or on `doneOn` | `name`, `doneOn?`, `said` |
 | `snooze_maintenance` | Hide a job until tomorrow (Not today) | `name`, `said` |

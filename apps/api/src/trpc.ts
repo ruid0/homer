@@ -9,7 +9,13 @@ export type AssistantDeps = { chat: ChatClient; now: () => Date };
 
 // `assistant` is left out in tests that do not need the model.
 // `ntfyServer` is null when notifications are off.
-export type Context = { db: Db; assistant?: AssistantDeps; ntfyServer?: string | null; now?: () => Date };
+export type Context = {
+  db: Db;
+  assistant?: AssistantDeps;
+  ntfyServer?: string | null;
+  now?: () => Date;
+  allowPast?: boolean;
+};
 
 const written = new Set<string>(Object.values(schemaMessages));
 

@@ -6,6 +6,7 @@ import type { Db } from "../db/client";
 import { events, tasks } from "../db/schema";
 import { mcpMessages } from "../messages";
 import { createCaller } from "../routers/index";
+import { noonOf } from "../time";
 import { registerWrite, withNamed, written, type Result } from "./named";
 
 type Name = "update_task" | "remove_task" | "update_event" | "remove_event";
@@ -24,7 +25,7 @@ const named = <Row extends { title: string; id: number }>(rows: readonly Row[]) 
 
 // Tasks and events, changed the way the app changes them. The in-app assistant does not get these.
 export const registerScheduleTools = (server: McpServer, { db, today }: Deps) => {
-  const api = createCaller({ db });
+  const api = createCaller({ db, now: () => noonOf(today()) });
   const write = <N extends Name>(name: N, run: (args: Args<N>, words: string) => Promise<Result>) =>
     registerWrite(server, "schedule", name, run as never);
 

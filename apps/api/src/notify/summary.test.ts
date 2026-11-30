@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 import { createDb } from "../db/client";
 import { createCaller } from "../routers";
 import { dayCounts, endOfDayMessage } from "./summary";
+import { pinToday } from "../testClock";
+
+pinToday();
 
 describe("endOfDayMessage", () => {
   it("says nothing on a quiet day", () => expect(endOfDayMessage({ tasksLeft: 0, itemsLow: 0 })).toBeNull());

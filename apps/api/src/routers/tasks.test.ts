@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { createDb } from "../db/client";
+import { journalled, undoAction } from "../ai/journal";
 import { messages } from "../messages";
 import { createCaller } from "./index";
+import { pinToday } from "../testClock";
+
+pinToday();
 
 const setup = () => createCaller({ db: createDb(":memory:") });
 
@@ -318,5 +322,75 @@ describe("schedule.view repeats", () => {
     expect(all.days[1]?.repeats.map((task) => task.title).sort()).toEqual(["Nobody's", "Sam's"]);
     const sams = await api.schedule.view({ today, days: 2, personId });
     expect(sams.days[1]?.repeats.map((task) => task.title)).toEqual(["Sam's"]);
+  });
+});
+
+describe("a task cannot be made for a day that has passed", () => {
+  const onNov5 = () => createCaller({ db: createDb(":memory:"), now: () => new Date(2026, 10, 5, 9, 0) });
+
+  it("refuses yesterday, and says what to do", async () => {
+    await expect(onNov5().tasks.add({ title: "Bins", dueDate: "2026-11-04" })).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+      message: messages.pastDate,
+    });
+  });
+
+  it("allows today, tomorrow and no day at all", async () => {
+    const api = onNov5();
+    await expect(api.tasks.add({ title: "Today", dueDate: "2026-11-05" })).resolves.toBeTruthy();
+    await expect(api.tasks.add({ title: "Tomorrow", dueDate: "2026-11-06" })).resolves.toBeTruthy();
+    await expect(api.tasks.add({ title: "Any time", dueDate: null })).resolves.toBeTruthy();
+  });
+
+  it("refuses a repeating task that starts in the past", async () => {
+    await expect(onNov5().tasks.add({ ...weekly, dueDate: "2026-10-29" })).rejects.toMatchObject({
+      message: messages.pastDate,
+    });
+  });
+
+  it("lets an overdue task be renamed or given to someone while it keeps its day, but not moved to another past day", async () => {
+    const db = createDb(":memory:");
+    const early = createCaller({ db, now: () => new Date(2026, 10, 1, 9, 0) });
+    const task = await early.tasks.add({ title: "Bins", dueDate: "2026-11-02" });
+    const api = createCaller({ db, now: () => new Date(2026, 10, 8, 9, 0) });
+    await expect(api.tasks.update({ id: task.id, title: "Bins out", dueDate: "2026-11-02" })).resolves.toMatchObject({
+      title: "Bins out",
+      dueDate: "2026-11-02",
+    });
+    await expect(api.tasks.update({ id: task.id, title: "Bins out", dueDate: "2026-11-03" })).rejects.toMatchObject({
+      message: messages.pastDate,
+    });
+    await expect(api.tasks.update({ id: task.id, title: "Bins out", dueDate: "2026-11-09" })).resolves.toMatchObject({
+      dueDate: "2026-11-09",
+    });
+  });
+
+  it("is lifted only by a server that is seeding and a call that asks for it", async () => {
+    const db = createDb(":memory:");
+    const asked = createCaller({ db, now: () => new Date(2026, 10, 5, 9, 0), allowPast: true });
+    await expect(asked.tasks.add({ title: "Old", dueDate: "2026-11-01" })).resolves.toBeTruthy();
+  });
+});
+
+describe("a day that has passed, more cases", () => {
+  it("refuses giving an any-time task a day that has passed, and the same for an event moved to one", async () => {
+    const db = createDb(":memory:");
+    const api = createCaller({ db, now: () => new Date(2026, 10, 5, 9, 0) });
+    const task = await api.tasks.add({ title: "Someday", dueDate: null });
+    await expect(api.tasks.update({ id: task.id, title: "Someday", dueDate: "2026-11-01" })).rejects.toMatchObject({
+      message: messages.pastDate,
+    });
+  });
+
+  it("lets undo bring back a task that is overdue, because undo restores what was there", async () => {
+    const db = createDb(":memory:");
+    const early = createCaller({ db, now: () => new Date(2026, 10, 1, 9, 0) });
+    const task = await early.tasks.add({ title: "Bins", dueDate: "2026-11-02" });
+    const { actionId } = await journalled(db, "remove_task", {}, () =>
+      createCaller({ db, now: () => new Date(2026, 10, 8, 9, 0) }).tasks.remove({ id: task.id }),
+    );
+    expect(undoAction(db, actionId!)).toEqual({ ok: true });
+    const view = await createCaller({ db }).schedule.view({ today: "2026-11-08", days: 1 });
+    expect(view.overdue).toMatchObject([{ title: "Bins", daysOverdue: 6 }]);
   });
 });

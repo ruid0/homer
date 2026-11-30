@@ -11,7 +11,8 @@ import type { Db } from "../db/client";
 import { tasks } from "../db/schema";
 import { messages } from "../messages";
 import { requirePerson } from "../people/lookup";
-import { publicProcedure, router } from "../trpc";
+import { localDate } from "../time";
+import { publicProcedure, router, type Context } from "../trpc";
 
 type TaskRow = typeof tasks.$inferSelect;
 type TaskFields = Pick<TaskRow, "title" | "dueDate" | "dueTime" | "repeat" | "personId">;
@@ -42,9 +43,20 @@ const requireAssignee = (db: Pick<Db, "select">, personId: number | null) => {
   if (personId !== null) requirePerson(db, personId);
 };
 
+// A task cannot be given a day that has passed. An edit may keep the day it already has, so an overdue task can still be
+// renamed or reassigned.
+const requireNotPast = (ctx: Context, dueDate: string | null, kept: string | null = null) => {
+  if (ctx.allowPast) return;
+  const today = localDate(ctx.now?.() ?? new Date());
+  if (dueDate !== null && dueDate !== kept && dueDate < today) {
+    throw new TRPCError({ code: "BAD_REQUEST", message: messages.pastDate });
+  }
+};
+
 export const tasksRouter = router({
   add: publicProcedure.input(taskInputSchema).mutation(({ ctx, input }) =>
     ctx.db.transaction((tx) => {
+      requireNotPast(ctx, input.dueDate);
       requireAssignee(tx, input.personId);
       return tx.insert(tasks).values(fieldsOf(input)).returning().get();
     }),
@@ -52,7 +64,8 @@ export const tasksRouter = router({
 
   update: publicProcedure.input(updateTaskInputSchema).mutation(({ ctx, input }) =>
     ctx.db.transaction((tx) => {
-      findOpen(tx, input.id);
+      const current = findOpen(tx, input.id);
+      requireNotPast(ctx, input.dueDate, current.dueDate);
       requireAssignee(tx, input.personId);
       return tx.update(tasks).set(fieldsOf(input)).where(eq(tasks.id, input.id)).returning().get();
     }),

@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 import { scriptedChat, say, useTool } from "../fakeChat";
 import { evaluateCase, summarize } from "./evaluate";
 import { goldenCases } from "./golden";
+import { pinToday } from "../../testClock";
+
+pinToday();
 
 describe("the golden set", () => {
   it("has at least 20 cases with their own ids", () => {

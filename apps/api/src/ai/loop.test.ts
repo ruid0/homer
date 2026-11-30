@@ -6,6 +6,9 @@ import { scriptedChat, say, useTool } from "./fakeChat";
 import { snapshot, undoAction } from "./journal";
 import { OllamaUnreachable } from "./ollama";
 import { MAX_ROUNDS, runAssistant } from "./loop";
+import { pinToday } from "../testClock";
+
+pinToday();
 
 const today = "2026-11-04";
 const setup = () => {

@@ -1,9 +1,13 @@
 import { parseToolCall, type ToolName } from "@homer/shared";
 import { describe, expect, it } from "vitest";
 import { createDb } from "../db/client";
+import { messages } from "../messages";
 import { createCaller } from "../routers/index";
 import { snapshot, undoAction } from "./journal";
 import { runTool } from "./tools";
+import { pinToday } from "../testClock";
+
+pinToday();
 
 const today = "2026-11-04";
 
@@ -312,5 +316,15 @@ describe("add_task, add_event and complete_task", () => {
     expect((await run("complete_task", { title: "mop" })).result).toMatchObject({
       matches: ["Mop (due 2026-11-05)", "Mop (due 2026-11-12)"],
     });
+  });
+});
+
+describe("a day that has passed", () => {
+  it("is refused for a task and for an event, with words the assistant can pass on", async () => {
+    const { run } = setup();
+    const task = await run("add_task", { title: "Call the plumber", dueDate: "2026-09-20" });
+    expect(task.result).toMatchObject({ status: "error", message: messages.pastDate });
+    const event = await run("add_event", { title: "Dentist", date: "2026-09-20" });
+    expect(event.result).toMatchObject({ status: "error", message: messages.pastDate });
   });
 });

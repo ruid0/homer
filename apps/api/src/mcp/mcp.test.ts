@@ -5,12 +5,16 @@ import { describe, expect, it } from "vitest";
 import { parseToolCall } from "@homer/shared";
 import { runTool } from "../ai/tools";
 import { createDb } from "../db/client";
+import { messages } from "../messages";
 import { events, items, people, tasks } from "../db/schema";
 import { createCaller } from "../routers/index";
 import { createMcpApp } from "./app";
 import { mcpReadTools } from "./server";
 import { mcpWriteTools } from "./writes";
 import { startMcp } from "./listen";
+import { pinToday } from "../testClock";
+
+pinToday();
 
 const mcpMaintenanceTools = ["list_due", "complete_maintenance", "snooze_maintenance", "add_maintenance"];
 const mcpStockTools = ["update_item", "remove_item", "remove_from_groceries"];
@@ -710,5 +714,24 @@ describe("mcp", () => {
         { title: "Dance recital" },
       ]);
     });
+  });
+});
+
+describe("mcp, a day that has passed", () => {
+  it("is refused for a new task and a new event, in words for the agent, and nothing is saved", async () => {
+    const { db, connect } = setup();
+    const client = await connect();
+    const task = await client.callTool({
+      name: "add_task",
+      arguments: { title: "Water the plants", dueDate: "2026-09-20", said: "water the plants on the 20th" },
+    });
+    expect(task.structuredContent).toMatchObject({ status: "error", message: messages.pastDate });
+    const event = await client.callTool({
+      name: "add_event",
+      arguments: { title: "Dentist", date: "2026-09-20", said: "dentist on the 20th" },
+    });
+    expect(event.structuredContent).toMatchObject({ status: "error", message: messages.pastDate });
+    expect(db.select().from(tasks).all()).toEqual([]);
+    expect(db.select().from(events).all()).toEqual([]);
   });
 });
