@@ -93,6 +93,10 @@ export const repeatValues = ["daily", "weekly", "monthly"] as const;
 
 export const repeatSchema = z.enum(repeatValues);
 
+export const taskKindValues = ["chore", "task"] as const;
+
+export const taskKindSchema = z.enum(taskKindValues);
+
 export const MAX_SCHEDULE_DAYS = 31;
 
 const personIdSchema = z.number().int();
@@ -114,6 +118,8 @@ const taskFields = z.object({
   dueTime: timeSchema.nullable().default(null),
   repeat: repeatSchema.nullable().default(null),
   personId: personIdSchema.nullable().default(null),
+  // No default: an update that leaves it out keeps the stored label, and null takes the label off.
+  kind: taskKindSchema.nullable().optional(),
 });
 
 type TaskDates = { dueDate: string | null; dueTime: string | null; repeat: string | null };
@@ -136,6 +142,7 @@ export const taskSchema = z.object({
   dueTime: timeSchema.nullable(),
   repeat: repeatSchema.nullable(),
   personId: personIdSchema.nullable(),
+  kind: taskKindSchema.nullable(),
   createdAt: z.string(),
   doneAt: z.string().nullable(),
   removedAt: z.string().nullable(),

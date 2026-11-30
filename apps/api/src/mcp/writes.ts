@@ -1,6 +1,13 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import { parseToolCall, resolveToolDates, toolSchemas, type ToolName } from "@homer/shared";
+import {
+  mcpAddTaskArgs,
+  parseToolCall,
+  resolveToolDates,
+  toolSchemas,
+  type ToolCall,
+  type ToolName,
+} from "@homer/shared";
 import { refuseWrite } from "../ai/guard";
 import { undoAction } from "../ai/journal";
 import { knownNames, runTool } from "../ai/tools";
@@ -21,6 +28,13 @@ export const mcpWriteTools = [
 
 const said = z.string().trim().min(1).describe(mcpMessages.saidField);
 
+// The shared parser drops what the in-app tools do not take, so an argument only MCP offers is put back here.
+const withMcpArgs = (call: ToolCall, kind: unknown): ToolCall => {
+  if (call.name !== "add_task") return call;
+  const args = { ...call.args, kind: mcpAddTaskArgs.kind.parse(kind) };
+  return { ...call, args };
+};
+
 const reply = (result: Record<string, unknown>, text: string) => ({
   content: [{ type: "text" as const, text }],
   structuredContent: result,
@@ -34,15 +48,15 @@ export const registerWriteTools = (server: McpServer, { db, today, describe }: D
       name,
       {
         description: `${describe(name)} ${mcpMessages.saidRule}`,
-        inputSchema: toolSchemas[name].safeExtend({ said }),
+        inputSchema: toolSchemas[name].safeExtend({ ...(name === "add_task" ? mcpAddTaskArgs : {}), said }),
         annotations: { readOnlyHint: false, destructiveHint: false },
       },
-      async ({ said: words, ...args }: Record<string, unknown> & { said: string }) => {
+      async ({ said: words, kind, ...args }: Record<string, unknown> & { said: string }) => {
         const parsed = parseToolCall(name, resolveToolDates(args, today()));
         if (!parsed.ok) return { ...reply({ status: "invalid", message: parsed.error }, parsed.error), isError: true };
         const refusal = refuseWrite(parsed.call, { recent: words, now: words }, await knownNames(db));
         if (refusal !== null) return reply(refusal, String(refusal.message));
-        const { result, actionId } = await runTool(db, today(), parsed.call);
+        const { result, actionId } = await runTool(db, today(), withMcpArgs(parsed.call, kind));
         return reply({ ...result, actionId }, mcpMessages.written(name, actionId));
       },
     );

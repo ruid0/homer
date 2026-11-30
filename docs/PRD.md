@@ -1,6 +1,6 @@
 # H.O.M.E.R. — Product Requirements
 
-Status: Built (v1 scope, released as v1.0.0; v2.0.0 added backups, routines, notes and maintenance; the rest of v2 is in `docs/v2-plan.md`) · Owner: Igor Bondarenko · Last updated: 2026-11-24
+Status: Built (v1 scope, released as v1.0.0; v2.0.0 added backups, routines, notes and maintenance; the rest of v2 is in `docs/v2-plan.md`) · Owner: Igor Bondarenko · Last updated: 2026-11-30
 
 ## 1. Problem
 
@@ -52,11 +52,12 @@ The household tracks consumables they care about running out of.
 ### 4.2 Tasks and schedule
 
 - **Task**: title, optional due date, optional time, optional repeat (daily, weekly, monthly), optional person it's for, done or not.
+- **Chore or task** (2026-11-30, `docs/design-task-kinds.md`): a chore is done regularly, even with no repeat set; a task is one-off or now and then, and so is anything unclear. A task may carry that label. Without one, a repeating task counts as a chore and any other as a task.
 - **People**: a setup page lists the household's people by name. Tasks can be assigned to one of them. No accounts or logins: a person is a name to assign to, not a user.
 - **Event**: title, date, optional time, optional person. Something that happens rather than something to do (e.g. "Dentist").
 - **Today** view: overdue tasks first, then tasks and events for today.
 - **Week** view: tasks and events for the next 7 days.
-- Completing a repeating task creates the next one from its due date, not from when it was completed.
+- Completing a repeating task creates the next one from its due date, not from when it was completed. The next one keeps the label, and Undo restores it.
 
 **Acceptance criteria**
 - A weekly task due Monday and completed on Wednesday comes back due the following Monday.

@@ -35,6 +35,9 @@ export const toolErrors = {
   problem: (field: string, message: string) => `${field || "arguments"}: ${message}`,
 };
 
+export const taskKindHint =
+  "chore: something done regularly, even with no repeat set (clean the bathroom, take out the bins). task: one-off or only now and then (clean the garage, pay a bill). If unclear whether it is regular, it is a task. Left out on a new task, a repeating one counts as a chore and any other as a task.";
+
 export const mcpToolDescriptions: Record<
   | "list_due"
   | "complete_maintenance"
@@ -62,7 +65,7 @@ export const mcpToolDescriptions: Record<
   remove_from_groceries:
     "Take an entry off the grocery list without buying it, found by its name. A tracked item stays tracked, and goes back on the list while it is still low.",
   update_task:
-    "Change an open task, found by its title. Give only what changes: newTitle, dueDate, dueTime, repeat or person. To take one off (any time of day, no repeat, no person, no day) name it in clear. If two tasks share the title, onDate is the due date of the one meant.",
+    "Change an open task, found by its title. Give only what changes: newTitle, dueDate, dueTime, repeat, person or kind. To take one off (any time of day, no repeat, no person, no day, no kind label so the repeat decides) name it in clear. If two tasks share the title, onDate is the due date of the one meant.",
   remove_task:
     "Remove an open task, found by its title (onDate is the due date, if two share a title). A repeating task is removed with its repeats. Undo brings it back.",
   update_event:
