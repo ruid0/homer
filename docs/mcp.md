@@ -1,6 +1,6 @@
 # MCP: using HOMER's tools from a local agent
 
-Status: Built (read, write, due and maintenance tools) · Owner: Igor Bondarenko · Last updated: 2026-11-26 · Source: `docs/design-mcp.md` (the plan and the reasons)
+Status: Built (read, write, due and maintenance tools) · Owner: Igor Bondarenko · Last updated: 2026-11-30 · Source: `docs/design-mcp.md` (the plan and the reasons)
 
 HOMER can offer its tools over [MCP](https://modelcontextprotocol.io) to an agent running on the same machine. The agent changes household data only through HOMER's own rules: the same validation, the same journal and the same Undo as the in-app assistant. The repo is public, so tokens and household data never go in docs, tests or logs.
 
@@ -30,14 +30,14 @@ Reads change nothing. Every write needs `said` and returns an `actionId` when it
 | --- | --- | --- |
 | `list_items` | Tracked items with quantity and days remaining | none |
 | `list_groceries` | The grocery list | none |
-| `list_tasks` | Overdue, dated and undated tasks and events | `from?`, `to?` (dates) |
+| `list_tasks` | Overdue, dated and undated tasks and events; every task has a `kind` (`chore` or `task`) | `from?`, `to?` (dates) |
 | `list_due` | What needs doing: maintenance overdue, due or coming up, routine rows still open today for everyone, tasks and events | `days?` (1 to 31, default 7; today is day one) |
 | `mark_out` | An item is used up: quantity 0 and onto the grocery list | `name`, `said` |
 | `restock_item` | Add stock to an item | `name`, `quantity`, `said` |
 | `add_item` | Start tracking an item | `name`, `unit`, `quantity`, `daysPerUnit?`, `said` |
 | `add_to_groceries` | Put something on the grocery list | `name`, `quantity?`, `said` |
 | `mark_bought` | Mark a list entry bought | `name`, `quantity?`, `said` |
-| `add_task` | Add a task | `title`, `dueDate?`, `dueTime?`, `repeat?`, `person?`, `said` |
+| `add_task` | Add a task | `title`, `dueDate?`, `dueTime?`, `repeat?`, `person?`, `kind?`, `said` |
 | `add_event` | Add an event | `title`, `date`, `time?`, `person?`, `said` |
 
 A day that has passed is refused for `add_task`, `add_event`, `update_task` and `update_event` (`status: "error"`, "That date has passed. Pick today or a later date."), except that an update may keep the day the row already has.
@@ -48,7 +48,7 @@ A day that has passed is refused for `add_task`, `add_event`, `update_task` and 
 | `update_item` | Change a tracked item: rename it, change its unit, set what is in stock exactly, or change how long a unit lasts. Leave out what stays the same | `name`, `newName?`, `unit?`, `quantity?`, `daysPerUnit?`, `lowThresholdDays?`, `said` |
 | `remove_item` | Stop tracking an item (the app's Archive); it also leaves the grocery list | `name`, `said` |
 | `remove_from_groceries` | Take an entry off the grocery list without buying it | `name`, `said` |
-| `update_task` | Change an open task: title, day, time, repeat or person; `clear` takes one off | `title`, `onDate?`, `newTitle?`, `dueDate?`, `dueTime?`, `repeat?`, `person?`, `clear?`, `said` |
+| `update_task` | Change an open task: title, day, time, repeat, person or kind; `clear` takes one off | `title`, `onDate?`, `newTitle?`, `dueDate?`, `dueTime?`, `repeat?`, `person?`, `kind?`, `clear?`, `said` |
 | `remove_task` | Remove an open task (a repeating one goes with its repeats) | `title`, `onDate?`, `said` |
 | `update_event` | Change an event: title, date, time or person; `clear` takes the time or person off | `title`, `onDate?`, `newTitle?`, `date?`, `time?`, `person?`, `clear?`, `said` |
 | `remove_event` | Remove an event | `title`, `onDate?`, `said` |
@@ -57,6 +57,8 @@ A day that has passed is refused for `add_task`, `add_event`, `update_task` and 
 Not offered on purpose: removing or editing routines and maintenance jobs. Those stay in the app.
 
 Tasks and events are found by title. A task is looked for among all open tasks; an event among those from today on, or on `onDate` when that is given (it may be past). When two share a title the answer is `ambiguous`, with each one's date, and `onDate` (an ISO date) picks one. Leaving a field out keeps it; to remove a due time, a repeat, a person or a day, name it in `clear`. Dates are `YYYY-MM-DD` here, not words like "friday". Two tasks or events with the same title and the same day, or two undated tasks with one title, cannot be told apart: the agent should ask the person to remove the duplicate in the app.
+
+A task's `kind` is `chore` (done regularly, even with no repeat set) or `task` (one-off or now and then; also when unsure). `list_tasks` and `list_due` always give one: the stored label, or `chore` for a repeating task and `task` otherwise. `clear: ["kind"]` takes the label off, so the repeat decides again. A completed repeating task keeps its label on the next one.
 
 `update_item` sets the quantity exactly (to correct a miscount); to add what was bought, use `restock_item`. Changing `daysPerUnit` makes HOMER learn the item's usage again, as it does in the app; changing anything else keeps what it has learned.
 

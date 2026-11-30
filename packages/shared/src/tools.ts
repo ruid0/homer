@@ -1,7 +1,7 @@
 import { z } from "zod";
-import { MAX_DAYS_PER_UNIT, MAX_QUANTITY, dateSchema, repeatSchema, timeSchema } from "./schemas";
+import { MAX_DAYS_PER_UNIT, MAX_QUANTITY, dateSchema, repeatSchema, taskKindSchema, timeSchema } from "./schemas";
 import { dateFields } from "./dateWords";
-import { schemaMessages, toolDescriptions, toolErrors } from "./copy";
+import { schemaMessages, taskKindHint, toolDescriptions, toolErrors } from "./copy";
 
 const text = z.string().trim().min(1);
 const amount = z.number().positive().max(MAX_QUANTITY);
@@ -40,6 +40,11 @@ export const toolSchemas = {
 };
 
 export type ToolName = keyof typeof toolSchemas;
+
+// An argument of add_task that only the MCP listener takes. The in-app assistant's tools do not advertise or accept it.
+export const mcpAddTaskArgs = { kind: taskKindSchema.nullish().describe(taskKindHint) };
+
+export type McpAddTaskArgs = z.infer<z.ZodObject<typeof mcpAddTaskArgs>>;
 
 export type ToolCall = { [N in ToolName]: { name: N; args: z.infer<(typeof toolSchemas)[N]> } }[ToolName];
 

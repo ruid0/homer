@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { maintenanceUnitValues, repeatValues } from "@homer/shared";
+import { maintenanceUnitValues, repeatValues, taskKindValues } from "@homer/shared";
 import { localDate } from "../time";
 import { index, integer, real, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
@@ -88,6 +88,8 @@ export const tasks = sqliteTable("tasks", {
   dueTime: text("due_time"),
   repeat: text("repeat", { enum: repeatValues }),
   personId: integer("person_id").references(() => people.id),
+  // The stored label only. Empty means the repeat decides (taskKind in the shared package).
+  kind: text("kind", { enum: taskKindValues }),
   createdAt: text("created_at").notNull().$defaultFn(now),
   doneAt: text("done_at"),
   removedAt: text("removed_at"),

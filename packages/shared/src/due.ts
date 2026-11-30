@@ -6,8 +6,10 @@ import {
   dateSchema,
   maintenanceItemInputSchema,
   repeatSchema,
+  taskKindSchema,
   timeSchema,
 } from "./schemas";
+import { taskKindHint } from "./copy";
 import type { MaintenanceStatus } from "./maintenance";
 
 // Tools only the MCP listener offers. The in-app assistant keeps its own eleven.
@@ -45,7 +47,8 @@ export const mcpToolSchemas = {
     dueTime: timeSchema.nullish(),
     repeat: repeatSchema.nullish(),
     person: text.nullish(),
-    clear: z.array(z.enum(["dueDate", "dueTime", "repeat", "person"])).nullish(),
+    kind: taskKindSchema.nullish().describe(taskKindHint),
+    clear: z.array(z.enum(["dueDate", "dueTime", "repeat", "person", "kind"])).nullish(),
   }),
   remove_task: z.object({ title: text, onDate: dateSchema.nullish() }),
   update_event: z.object({

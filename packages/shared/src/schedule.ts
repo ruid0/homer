@@ -1,7 +1,9 @@
 import type { z } from "zod";
-import type { repeatSchema } from "./schemas";
+import type { repeatSchema, taskKindSchema } from "./schemas";
 
 export type Repeat = z.infer<typeof repeatSchema>;
+
+export type TaskKind = z.infer<typeof taskKindSchema>;
 
 const MS_PER_DAY = 86_400_000;
 // Sorts after every real time, so entries without a time come last.
@@ -55,6 +57,10 @@ export const repeatDates = (due: string, repeat: Repeat, today: string, last: st
   const walk = (date: string): string[] => (date > last ? [] : [date, ...walk(nextDueDate(date, repeat, date))]);
   return walk(nextDueDate(due, repeat, today));
 };
+
+// A chore is done regularly, a task once or now and then. A stored label wins; without one, a repeat makes it a chore.
+export const taskKind = ({ kind, repeat }: { kind: TaskKind | null; repeat: Repeat | null }): TaskKind =>
+  kind ?? (repeat === null ? "task" : "chore");
 
 type TaskState = { dueDate: string | null; doneAt: string | null; removedAt: string | null };
 

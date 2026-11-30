@@ -70,7 +70,8 @@ export const registerScheduleTools = (server: McpServer, { db, today }: Deps) =>
 
   write("update_task", async (args, words) => {
     const clear = new Set(args.clear ?? []);
-    const set = { dueDate: args.dueDate, dueTime: args.dueTime, repeat: args.repeat, person: args.person };
+    const { dueDate, dueTime, repeat, person, kind } = args;
+    const set = { dueDate, dueTime, repeat, person, kind };
     if (contradicts(set, args.clear)) return { status: "invalid", message: mcpMessages.setAndClear };
     if (unchanged([args.newTitle, ...Object.values(set)], args.clear)) {
       return { status: "nothing_to_change", message: mcpMessages.nothingToChange };
@@ -91,6 +92,8 @@ export const registerScheduleTools = (server: McpServer, { db, today }: Deps) =>
                 dueTime: clear.has("dueTime") ? null : (args.dueTime ?? task.dueTime),
                 repeat: clear.has("repeat") ? null : (args.repeat ?? task.repeat),
                 personId: clear.has("person") ? null : (personId ?? task.personId),
+                // Left out, the router keeps the stored label.
+                kind: clear.has("kind") ? null : (args.kind ?? undefined),
               })
               .then((updated) => ({ status: "updated", title: updated.title, dueDate: updated.dueDate })),
           ),

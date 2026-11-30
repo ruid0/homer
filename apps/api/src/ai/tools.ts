@@ -7,7 +7,9 @@ import {
   MAX_SCHEDULE_DAYS,
   daysBetween,
   resolveName,
+  taskKind,
   toolDefinitions,
+  type McpAddTaskArgs,
   type Named,
   type Resolution,
   type ToolCall,
@@ -142,12 +144,13 @@ const handlers: Handlers = {
       today,
       days: Math.max(1, Math.min(daysBetween(today, end) + 1, MAX_SCHEDULE_DAYS)),
     });
-    const show = ({ title, dueDate, dueTime, personName, repeat }: (typeof view.overdue)[number]) => ({
+    const show = ({ title, dueDate, dueTime, personName, repeat, kind }: (typeof view.overdue)[number]) => ({
       title,
       dueDate,
       dueTime,
       person: personName,
       repeat,
+      kind: taskKind({ kind, repeat }),
     });
     return {
       overdue: view.overdue.map(show),
@@ -167,14 +170,16 @@ const handlers: Handlers = {
     };
   },
 
-  add_task: async (context, { title, dueDate, dueTime, repeat, person }) =>
-    withPerson(context, person, async (personId, personName) => {
+  add_task: async (context, args: Args<"add_task"> & McpAddTaskArgs) => {
+    const { title, dueDate, dueTime, repeat, person, kind } = args;
+    return withPerson(context, person, async (personId, personName) => {
       const created = await context.api.tasks.add({
         title,
         dueDate: dueDate ?? null,
         dueTime: dueTime ?? null,
         repeat: repeat ?? null,
         personId,
+        kind: kind ?? null,
       });
       return {
         status: "done",
@@ -184,7 +189,8 @@ const handlers: Handlers = {
         repeat: created.repeat,
         person: personName,
       };
-    }),
+    });
+  },
 
   add_event: async (context, { title, date, time, person }) =>
     withPerson(context, person, async (personId, personName) => {

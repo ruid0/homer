@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 import fc from "fast-check";
-import { addDays, addMonths, compareSchedule, isOverdue, nextDueDate, repeatDates, weekdayOf } from "./schedule";
+import {
+  addDays,
+  addMonths,
+  compareSchedule,
+  isOverdue,
+  nextDueDate,
+  repeatDates,
+  taskKind,
+  weekdayOf,
+} from "./schedule";
 
 const monthIndex = (day: string) => Number(day.slice(0, 4)) * 12 + Number(day.slice(5, 7));
 const lastDayOfMonth = (day: string) => Number(addDays(addMonths(`${day.slice(0, 7)}-01`, 1), -1).slice(8));
@@ -295,6 +304,32 @@ describe("repeatDates", () => {
         const today = addDays(due, offset);
         const next = nextDueDate(due, kind, today);
         expect(repeatDates(due, kind, today, next)).toEqual([next]);
+      }),
+    );
+  });
+});
+
+describe("taskKind", () => {
+  const anyRepeat = fc.option(repeat, { nil: null });
+  const kind = fc.constantFrom("chore" as const, "task" as const);
+
+  it("counts an unlabelled repeating task as a chore, and any other as a task", () => {
+    expect(taskKind({ kind: null, repeat: "weekly" })).toBe("chore");
+    expect(taskKind({ kind: null, repeat: null })).toBe("task");
+  });
+
+  it("keeps a stored label whatever the repeat", () => {
+    fc.assert(
+      fc.property(kind, anyRepeat, (stored, every) => {
+        expect(taskKind({ kind: stored, repeat: every })).toBe(stored);
+      }),
+    );
+  });
+
+  it("with no label, follows the repeat alone", () => {
+    fc.assert(
+      fc.property(anyRepeat, (every) => {
+        expect(taskKind({ kind: null, repeat: every })).toBe(every === null ? "task" : "chore");
       }),
     );
   });

@@ -15,7 +15,9 @@ import { localDate } from "../time";
 import { publicProcedure, router, type Context } from "../trpc";
 
 type TaskRow = typeof tasks.$inferSelect;
-type TaskFields = Pick<TaskRow, "title" | "dueDate" | "dueTime" | "repeat" | "personId">;
+// `kind` may be left out: an insert then stores none, and an update keeps what is there.
+type TaskFields = Pick<TaskRow, "title" | "dueDate" | "dueTime" | "repeat" | "personId"> &
+  Partial<Pick<TaskRow, "kind">>;
 
 const closed = () => new TRPCError({ code: "NOT_FOUND", message: messages.taskClosed });
 
@@ -31,12 +33,13 @@ const findOpen = (db: Pick<Db, "select">, id: number): TaskRow => {
   return row;
 };
 
-const fieldsOf = ({ title, dueDate, dueTime, repeat, personId }: TaskFields): TaskFields => ({
+const fieldsOf = ({ title, dueDate, dueTime, repeat, personId, kind }: TaskFields): TaskFields => ({
   title,
   dueDate,
   dueTime,
   repeat,
   personId,
+  kind,
 });
 
 const requireAssignee = (db: Pick<Db, "select">, personId: number | null) => {
