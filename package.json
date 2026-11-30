@@ -11,6 +11,8 @@
     "format:check": "prettier --check \"apps/**/*.{ts,tsx}\" \"packages/**/*.{ts,tsx}\" \"*.ts\"",
     "typecheck": "pnpm -r --if-present typecheck",
     "eval": "pnpm --filter @homer/api eval",
+    "eval:kinds": "pnpm --filter @homer/api eval:kinds",
+    "label-tasks": "pnpm --filter @homer/api label-tasks",
     "e2e": "pnpm --filter @homer/e2e e2e"
   },
   "keywords": [],

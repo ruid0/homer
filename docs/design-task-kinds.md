@@ -1,6 +1,6 @@
 # Chores and tasks. Definition and plan
 
-Status: In progress (agreed 2026-11-30; PR 1, data, api and MCP, merged; PR 2, the web app, built; PR 3, the labelling command, to come) · Owner: Igor Bondarenko · Last updated: 2026-11-30 · Source: the owner's request, `docs/design-slice-3-schedule.md`, `docs/mcp.md`.
+Status: Built (agreed 2026-11-30; PR 1, data, api and MCP, and PR 2, the web app, merged; PR 3, the labelling command, built; how to run it is in the README) · Owner: Igor Bondarenko · Last updated: 2026-11-30 · Source: the owner's request, `docs/design-slice-3-schedule.md`, `docs/mcp.md`.
 
 The repo is public. The household's real data never goes into this repo, its tests or its logs.
 
@@ -30,7 +30,7 @@ The repo is public. The household's real data never goes into this repo, its tes
 
 1. **Data, api and MCP:** the schema, the migration, the router, `list_tasks` (so also `list_due`), `add_task` and `update_task`.
 2. **Web app:** `Chore` or `Task` opens the muted line of a task row on Schedule and Home, where events say `Event`. The task dialog gets a Kind list under Repeat: `Automatic (task)` or `Automatic (chore)` following the Repeat choice, `Chore`, `Task`. The dialog sends the kind only when it was changed, so saving something else keeps a label stored while it was open. No badge, icon or new colour (`homer-ui`: colour means state only; `frontend-design`: no decoration that adds nothing). The extra field made the dialog scroll on short screens, so every dialog now keeps a focused field clear of its Save row.
-3. **The command:** `apps/api/src/tasks/labelKindsCli.ts`, run by the owner in the api container. For each open, unlabelled, non-repeating task it asks the configured Ollama model, and writes only `kind`, only if the task is still open, unlabelled and has the same title. An unreadable reply leaves the task unlabelled. `pnpm eval:kinds` checks the real model on made-up titles.
+3. **The command:** `apps/api/src/tasks/labelKindsCli.ts`, run by the owner in the api container. For each open, unlabelled, non-repeating task it asks the configured Ollama model, and writes only `kind`, only if the task is still open, unlabelled and has the same title. An unreadable reply leaves the task unlabelled. It stops, naming the title and the reason, if the model gives no answer. It runs only on a database named in `DATABASE_PATH`, and refuses a path with nothing there rather than creating one. `pnpm eval:kinds` checks the real model on made-up titles.
 
 ## 4. Risk
 

@@ -1,6 +1,6 @@
 import { serve } from "@hono/node-server";
 import { createApp } from "./app";
-import { createOllamaClient } from "./ai/ollama";
+import { ollamaFromEnv } from "./ai/ollama";
 import { createDb } from "./db/client";
 import { backfillGrocery } from "./groceries/backfill";
 import { startBackups } from "./jobs/backups";
@@ -33,12 +33,7 @@ if (household) {
 }
 startBackups(db, { dir: process.env.BACKUP_DIR || "./backups", time: process.env.BACKUP_TIME || "06:00" });
 
-const chat = createOllamaClient({
-  host: process.env.OLLAMA_HOST || "http://127.0.0.1:11434",
-  model: process.env.LOCAL_TEXT_MODEL || "qwen3.5:9b",
-  think: process.env.LOCAL_LLM_THINK !== "false",
-  timeoutMs: Number(process.env.LOCAL_LLM_TIMEOUT_MS) || 300_000,
-});
+const chat = ollamaFromEnv(process.env);
 
 const seeding = process.env.HOMER_E2E_SEED === "1";
 // Only a scratch copy with no file behind it may be told to accept days that have passed.

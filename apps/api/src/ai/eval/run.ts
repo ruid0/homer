@@ -2,6 +2,7 @@ import { parseArgs } from "node:util";
 import { createOllamaClient } from "../ollama";
 import { evaluateCase, summarize, type CaseResult } from "./evaluate";
 import { goldenCases } from "./golden";
+import { requireLoopback } from "./host";
 
 // pnpm eval -- --model qwen3.5:27b --think false --repeat 3 --only task-friday
 // pnpm passes its own "--" through, so it is dropped.
@@ -16,11 +17,7 @@ const { values } = parseArgs({
   },
 });
 
-// The eval sends household-style prompts, so it only talks to this machine.
-if (!/^https?:\/\/(127\.0\.0\.1|localhost|\[::1\])(:\d+)?\/?$/.test(values.host)) {
-  console.error(`Host ${values.host} is not on this machine. Use a loopback address.`);
-  process.exit(1);
-}
+requireLoopback(values.host);
 
 const chat = createOllamaClient({
   host: values.host,

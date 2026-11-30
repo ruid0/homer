@@ -51,6 +51,19 @@ const toolSpec = ({ name, description, parameters }: ToolDefinition) => ({
 
 type WireReply = { message?: { content?: string; tool_calls?: { function: { name: string; arguments: unknown } }[] } };
 
+type Settings = Partial<
+  Record<"OLLAMA_HOST" | "LOCAL_TEXT_MODEL" | "LOCAL_LLM_THINK" | "LOCAL_LLM_TIMEOUT_MS", string>
+>;
+
+// The model HOMER is set up to use, for the api and the commands run beside it.
+export const ollamaFromEnv = (settings: Settings): ChatClient =>
+  createOllamaClient({
+    host: settings.OLLAMA_HOST || "http://127.0.0.1:11434",
+    model: settings.LOCAL_TEXT_MODEL || "qwen3.5:9b",
+    think: settings.LOCAL_LLM_THINK !== "false",
+    timeoutMs: Number(settings.LOCAL_LLM_TIMEOUT_MS) || 300_000,
+  });
+
 export const createOllamaClient = ({
   host,
   model,

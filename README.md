@@ -130,6 +130,18 @@ docker compose up -d --build
     "rm -f /data/homer.db-wal /data/homer.db-shm && cp /backups/homer-2026-11-05.db /data/homer.db"
   docker compose up -d api
   ```
+- **Chores and tasks.** A task can be labelled `chore` (done regularly) or `task` (one-off or now and then); without a label, a
+  repeating one counts as a chore and any other as a task. To have the local model label the open tasks you already have, run
+  this once, after `docker compose up -d --build`, with Ollama running:
+
+  ```bash
+  docker compose exec api node --import tsx src/tasks/labelKindsCli.ts
+  ```
+
+  It asks about each open task that has no label and does not repeat, and prints what it did. It only sets the label, never
+  replaces one that is there, and is safe to run again. The model can be wrong: change a label in the task's **Kind** list. To
+  run it on another database, such as the dev one, name it: `DATABASE_PATH=./homer.db pnpm label-tasks` (the path is read
+  from `apps/api`). Without `DATABASE_PATH` it does nothing.
 - **Update** after pulling: `docker compose up -d --build`. Migrations run when the api starts.
 - **Upgrading from v1 to v2.** The database changes are additive (new tables, nothing removed), so your data is kept. Make
   one copy of the database file before the first start of v2. Items and Groceries are now one page, Stock; the old
