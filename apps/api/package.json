@@ -30,6 +30,8 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "typecheck": "tsc --noEmit -p .",
-    "eval": "tsx src/ai/eval/run.ts"
+    "eval": "tsx src/ai/eval/run.ts",
+    "eval:kinds": "tsx src/ai/eval/kinds.ts",
+    "label-tasks": "tsx src/tasks/labelKindsCli.ts"
   }
 }
