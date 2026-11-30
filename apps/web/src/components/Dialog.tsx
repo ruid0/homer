@@ -112,6 +112,8 @@ export const Dialog = ({ title, onClose, children }: Props) => {
       className={cx(
         "m-auto max-h-[calc(100dvh-2rem)] w-[min(28rem,calc(100vw-2rem))] overflow-y-auto",
         "overscroll-contain rounded-xl bg-card p-5 text-inherit backdrop:animate-backdrop-in",
+        // Room for the sticky Save row, so a field scrolled to for focus does not end up underneath it.
+        "scroll-pb-24",
         "backdrop:bg-scrim max-md:mb-0 max-md:w-full max-md:max-w-none max-md:animate-sheet-up",
         "max-md:rounded-b-none max-md:rounded-t-2xl",
         "max-md:pb-[max(1.25rem,env(safe-area-inset-bottom))] md:animate-dialog-in",

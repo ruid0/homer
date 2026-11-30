@@ -24,6 +24,7 @@ const apiServer = (name: keyof typeof copies) => ({
     HOMER_E2E_SEED: "1",
     BACKUP_DIR: `./.tmp/e2e-${name}`,
     // Pinned so nothing from the developer's shell leaks in.
+    HOMER_MCP_TOKEN: "",
     NTFY_TOKEN: "",
     HOMER_PUBLIC_URL: "",
     DEPLETION_TIME: "05:30",

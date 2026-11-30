@@ -4,6 +4,7 @@ import type { ListPerson, ScheduleTask } from "../trpc";
 import { Dialog } from "./Dialog";
 import { DialogActions } from "./DialogActions";
 import { Field } from "./Field";
+import { KindField } from "./KindField";
 import { PersonField } from "./PersonField";
 import { inputClass } from "./ui";
 import { dueDateFor } from "../lib/taskDate";
@@ -37,6 +38,8 @@ export const TaskDialog = ({
   const [dueDate, setDueDate] = useState(task?.dueDate ?? "");
   const [dueTime, setDueTime] = useState(task?.dueTime ?? "");
   const [repeat, setRepeat] = useState<string>(task?.repeat ?? "");
+  const storedKind: string = task?.kind ?? "";
+  const [kind, setKind] = useState(storedKind);
   const [personId, setPersonId] = useState(String(task ? (task.personId ?? "") : (defaultPersonId ?? "")));
   const [error, setError] = useState<string>();
   const today = useToday();
@@ -49,6 +52,8 @@ export const TaskDialog = ({
       dueTime: orNull(dueTime),
       repeat: orNull(repeat),
       personId: personId === "" ? null : Number(personId),
+      // Sent only when it was changed, so saving something else keeps a label stored while the dialog was open.
+      kind: kind === storedKind ? undefined : orNull(kind),
     });
     if (parsed.success) {
       setError(undefined);
@@ -80,6 +85,7 @@ export const TaskDialog = ({
             ))}
           </select>
         </Field>
+        <KindField repeat={repeatValues.find((value) => value === repeat) ?? null} value={kind} onChange={setKind} />
         <PersonField label={copy.taskForm.person} people={people} value={personId} onChange={setPersonId} />
         <DialogActions
           pending={pending}

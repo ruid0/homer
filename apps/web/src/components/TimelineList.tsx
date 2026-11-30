@@ -1,3 +1,4 @@
+import { taskKind } from "@homer/shared";
 import type { TimelineRow } from "../lib/timeline";
 import type { ScheduleEvent, ScheduleTask } from "../trpc";
 import { NowLine } from "./NowLine";
@@ -40,7 +41,7 @@ export const TimelineList = ({ rows, nowTime, busy, onDone }: Props) => (
           status={
             row.kind === "overdue" ? { text: copy.schedule.overdueBy(task.daysOverdue), level: "late" } : undefined
           }
-          meta={task.personName ?? undefined}
+          meta={subline([copy.schedule.kinds[taskKind(task)], task.personName])}
           action={
             <button
               type="button"
