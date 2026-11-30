@@ -107,6 +107,7 @@ export const copy = {
     editLabel: (title: string) => `Edit ${title}`,
     overdueBy: (days: number) => `${days} ${days === 1 ? "day" : "days"} overdue`,
     repeats: { daily: "Repeats daily", weekly: "Repeats weekly", monthly: "Repeats monthly" },
+    kinds: { chore: "Chore", task: "Task" },
   },
 
   taskForm: {
@@ -118,6 +119,9 @@ export const copy = {
     repeat: "Repeat",
     noRepeat: "Doesn't repeat",
     repeatOptions: { daily: "Every day", weekly: "Every week", monthly: "Every month" },
+    kind: "Kind",
+    // What a task with no label counts as, which follows the repeat.
+    automaticKind: { chore: "Automatic (chore)", task: "Automatic (task)" },
     person: "Assigned to",
     removeTask: "Remove task",
     confirmRemove: (title: string) => `Remove ${title}? It is hidden, and can't be brought back here.`,

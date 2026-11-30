@@ -1,3 +1,4 @@
+import { taskKind } from "@homer/shared";
 import type { ScheduleEvent, ScheduleTask } from "../trpc";
 import { Row } from "./Row";
 import { rowAction, secondaryButton } from "./ui";
@@ -15,7 +16,9 @@ export const TaskRow = ({ task, busy, onDone, onEdit }: TaskRowProps) => {
       overdue={overdue}
       faded={task.projected}
       status={overdue ? { text: copy.schedule.overdueBy(task.daysOverdue), level: "late" } : undefined}
-      meta={[task.personName, repeatText].filter((part) => part !== null).join(copy.common.separator)}
+      meta={[copy.schedule.kinds[taskKind(task)], task.personName, repeatText]
+        .filter((part) => part !== null)
+        .join(copy.common.separator)}
       onOpen={onEdit}
       openLabel={copy.schedule.editLabel(task.title)}
       action={

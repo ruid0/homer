@@ -162,3 +162,28 @@ test.describe("on a touch screen", () => {
     }
   });
 });
+
+test.describe("a dialog taller than the screen", () => {
+  test.use({ viewport: { width: 375, height: 560 } });
+
+  test("a field reached with the keyboard is not left under the Save row", async ({ page }) => {
+    await page.goto("/schedule");
+    await page.getByRole("button", { name: "Add task" }).click();
+    const dialog = page.getByRole("dialog");
+    const footerTop = async () => (await dialog.getByRole("button", { name: "Save" }).boundingBox())!.y;
+    await expect(dialog.getByLabel("What needs doing")).toBeFocused();
+    for (const name of ["Repeat", "Kind", "Assigned to"]) {
+      const field = dialog.getByRole("combobox", { name, exact: true });
+      // A date or time field takes several presses, one for each of its parts.
+      for (let press = 0; press < 12 && !(await field.evaluate((el) => el === document.activeElement)); press += 1)
+        await page.keyboard.press("Tab");
+      await expect(field).toBeFocused();
+      await expect
+        .poll(async () => {
+          const box = (await field.boundingBox())!;
+          return box.y + box.height <= (await footerTop());
+        })
+        .toBe(true);
+    }
+  });
+});

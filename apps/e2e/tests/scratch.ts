@@ -91,14 +91,32 @@ export const doneDates = async (request: APIRequestContext, id: number) =>
 
 export const seedTask = (
   request: APIRequestContext,
-  task: { title: string; dueDate: string | null; dueTime?: string | null; repeat?: "daily" | "weekly" | "monthly" },
+  task: {
+    title: string;
+    dueDate: string | null;
+    dueTime?: string | null;
+    repeat?: "daily" | "weekly" | "monthly";
+    kind?: "chore" | "task";
+    personId?: number;
+  },
 ) =>
   call<{ id: number }>(
     request,
     "tasks.add",
-    { title: task.title, dueDate: task.dueDate, dueTime: task.dueTime ?? null, repeat: task.repeat ?? null },
+    { ...task, dueTime: task.dueTime ?? null, repeat: task.repeat ?? null },
     SEED,
   );
+
+type StoredTask = { title: string; dueDate: string | null; repeat: string | null; kind: "chore" | "task" | null };
+
+// The open task of that title as the api holds it, from today on or with no day.
+export const storedTask = async (request: APIRequestContext, title: string) => {
+  const view = await query<{ days: { tasks: StoredTask[] }[]; undated: StoredTask[] }>(request, "schedule.view", {
+    today: todayUtc(),
+    days: 31,
+  });
+  return [...view.days.flatMap((day) => day.tasks), ...view.undated].find((task) => task.title === title);
+};
 
 export const seedEvent = (request: APIRequestContext, event: { title: string; date: string; time?: string | null }) =>
   call<{ id: number }>(request, "events.add", { title: event.title, date: event.date, time: event.time ?? null }, SEED);

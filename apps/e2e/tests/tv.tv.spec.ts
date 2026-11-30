@@ -107,6 +107,20 @@ test.describe("the TV page", () => {
     await expect(section(page, "Tomorrow").getByText(next)).toHaveCount(0);
   });
 
+  test("does not show a task's kind", async ({ page }) => {
+    await emptyHome(page, {
+      "schedule.view": {
+        overdue: [],
+        days: week({ 0: { tasks: [taskOf(1, "Bins", { kind: "chore", repeat: "weekly" })] } }),
+        undated: [taskOf(2, "Garage", { kind: "task", dueDate: null })],
+      },
+    });
+    await page.goto("/tv");
+    await expect(section(page, "Today").getByText("Bins")).toBeVisible();
+    await expect(page.getByText("Garage")).toBeVisible();
+    await expect(page.getByText(/\bChore\b|\bTask\b/)).toHaveCount(0);
+  });
+
   test("shows the day, upkeep and what is running out, with nothing to tap", async ({ page, request }) => {
     const [late, soon, past, tomorrow, job, low, soonEvent, laterTask, anytime] = [
       "Late task",
